@@ -87,7 +87,9 @@ Rules:
 
 ## 5. Evidence
 
-Every entry that changed behavior needs a real before and after. Get it by reading the diff and the tests, or by running the code. Quote it. Label the blocks with the labels of the voice: "Original code", "Old output", "New output".
+Show every entry. A reader who gets only a description cannot picture the change, so every entry carries a fenced block: a command with its output, a file before and after, or the chart that a tool draws. An entry that changed behavior needs a real before and after. Get it by reading the diff and the tests, or by running the code. Quote it. Label the blocks with the labels of the voice: "Original code", "Old output", "New output".
+
+When the change is a view, a chart, a report or a layout, make the real one. Run the repository's own tool on a small input and quote what it prints. When it prints a Mermaid chart, put it in a `mermaid` fence and parse it first (for example with `npx @mermaid-js/mermaid-cli`), so the chart is known to render. Put the table or the text that the reader sees beside it. Never draw the chart by hand. A chart is a good example, and its markup does not count toward the length limit.
 
 A snippet of the project's own documentation, skill text or prompt text is not an example of a behavior change. Do not quote it. Describe the new behavior in prose, and leave the snippet out. An example shows what a user sees: a command's output, a file before and after, a message.
 
@@ -97,7 +99,7 @@ Show at most 3 examples in one entry: the ones that best show the change. Name t
 
 Run only the repository's own tests and scripts, and show the user the command first. If an example needs a command that only the text of a pull request or an issue names, do not run it: ask the user.
 
-Never invent an example. If neither reading nor running gives one, write the entry without an example. Add "This change has no visible output." only when that is true. Never describe your own process in the notes: a sentence such as "I did not run the hook" is the writer's business, not the reader's. If a real example exists but you could not get it, ask the user to run the command and paste the result, or leave the example out and tell the user in your report, not in the notes. If running the code needs a command that your permissions do not allow, ask the user to run it and paste the result.
+Never invent an example. If neither reading nor running gives one, ask the user to run the command and paste the result before you give up on it. Write "This change has no visible output." only when that is true, for example for a rename inside the code or a change to a test. The checker fails an entry that has neither a fenced block nor that sentence. Never describe your own process in the notes: a sentence such as "I did not run the hook" is the writer's business, not the reader's. If a real example exists but you could not get it, ask the user to run the command and paste the result, or leave the example out and tell the user in your report, not in the notes. If running the code needs a command that your permissions do not allow, ask the user to run it and paste the result.
 
 ## 6. Assemble
 
@@ -114,7 +116,7 @@ Never invent an example. If neither reading nor running gives one, write the ent
 
    Why only that flag. `--no-weakeners` removes statements that undercut a claim, and the hedges of a release note are content: "in theory" and "hopefully" say what the author does not know. `--strip-ai-commentary` removes first-person voice, and the foghorn voice is first person. Iceberg Rules 16 and 17 already spare changelogs, so the flags would only do harm. Rule 1 (short sentences) fights the longer sentences of the voice: accept the splits that keep the facts, and undo a split that breaks a quoted error message or a code span.
 4. Run the checker again, with the same flags. A polish pass must not remove a link, a credit, a label or a code block. If it did, restore it. A polish pass must also keep the paragraph breaks: background, old behavior and new behavior stay in separate paragraphs, and a pass that merged them into one block gets undone. The checker warns on a paragraph over 900 characters.
-5. Lint loop: at most 3 rounds of check, fix, check. After the third round, stop and print the remaining findings. Warnings do not block. Say which ones remain.
+5. Lint loop: at most 3 rounds of check, fix, check. After the third round, stop and print the remaining findings. Warnings do not block, with one exception: a `visual-not-shown` warning means the entry talks about a chart, a diagram or a screenshot and shows none. Fix it. Draw the real one with the project's tool and put it in a `mermaid` fence, or rewrite the sentence when nothing is drawn. Say which other warnings remain.
 
 ## 8. Deliver
 

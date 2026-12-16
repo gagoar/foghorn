@@ -29,8 +29,10 @@ Check a release-notes file against the voice. Report. Do not rewrite unless the 
    |---|---|---|
    | `breaking-no-preface` | hard | A breaking release opens with the preface line and pinning advice. |
    | `behavior-no-example` | hard | An entry that says "previously" or "now" shows the old and the new output. |
+   | `entry-no-example` | hard | Every entry has a fenced block: a command with its output, a file before and after, or the chart a tool draws. An entry with nothing to show says "This change has no visible output." |
    | `entry-no-link-or-credit` | hard | Every entry links an issue, a pull request or an advisory, or credits a handle. |
    | `credit-unverified` | hard | Runs only with `--handles a,b`: every credited handle is one the API named. |
+   | `visual-not-shown` | warn | An entry that talks about a chart, a diagram or a screenshot shows it: a `mermaid` fence or an image. |
    | `unlabeled-code-block` | warn | A code block has a label, such as "Original code" or "Old output". |
    | `marketing-word` | warn | No word from the voice's banned list. |
    | `entry-too-long` | warn | An entry stays under the voice's `maxEntryChars`. |

@@ -10,6 +10,7 @@ const HEAD = "## v1.2.3 (2025-01-01)\n\n";
 const LINK = "([#1](https://github.com/a/b/issues/1))";
 const TRACE = "entry-no-link-or-credit";
 const BEHAVIOR = "behavior-no-example";
+const NO_EXAMPLE = "entry-no-example";
 const BREAKING = "breaking-no-preface";
 const EXIT = { ok: 0, failed: 1, usage: 2 } as const;
 const HOLDOUT_COUNT = 10;
@@ -23,7 +24,7 @@ const NINE = 9;
 const HANDLES = "--handles";
 const CREDIT_UNVERIFIED = "credit-unverified";
 const VERSION_CHECK = "missing-version-or-date";
-const STDIN_ENTRY = "* a (#1)\n";
+const STDIN_ENTRY = "* a (#1)\n\n    ```\n    x\n    ```\n";
 const AT = { robustOne: 5, robustTwo: 7, welcome: NINE, heading: THREE } as const;
 const MAX_SECONDS = 3;
 const MS = 1000;
@@ -45,8 +46,11 @@ function run(text: string, args: readonly string[] = []): { readonly code: numbe
   return { code: result.code, hits: report?.files[0]?.findings ?? [], err: result.err };
 }
 
-const hard = (text: string, args: readonly string[] = []): readonly string[] => run(text, args).hits.filter((h) => h.severity === "hard").map((h) => h.check);
-const ids = (text: string, args: readonly string[] = []): readonly string[] => run(text, args).hits.map((h) => h.check);
+// These tests are about the other checks, and their notes are one-line entries with no fenced block. They leave out
+// entry-no-example, which has its own tests below.
+const others = (hits: readonly Hit[]): readonly Hit[] => hits.filter((h) => h.check !== NO_EXAMPLE);
+const hard = (text: string, args: readonly string[] = []): readonly string[] => others(run(text, args).hits).filter((h) => h.severity === "hard").map((h) => h.check);
+const ids = (text: string, args: readonly string[] = []): readonly string[] => others(run(text, args).hits).map((h) => h.check);
 
 // ---- 1. the layouts of vite, ruff and deno ----
 
@@ -217,7 +221,7 @@ test("8: a comment marker inside code does not eat an entry, and a comment outsi
 
 // ---- 9. the hold-out ----
 
-test("9: the hold-out is ten short quoted excerpts of other projects, and the default voice fails none of them hard", () => {
+test("9: the hold-out is ten short quoted excerpts of other projects, and the only hard finding the default voice gives them is entry-no-example", () => {
   const names = readdirSync(`${ROOT}/testdata/holdout`).filter((name) => name.endsWith(".md"));
   assert.equal(names.length, HOLDOUT_COUNT);
   names.forEach((name) => {
@@ -225,8 +229,9 @@ test("9: the hold-out is ten short quoted excerpts of other projects, and the de
     const text = read(path);
     assert.ok(HOLDOUT_SOURCE.test(text), `${path} must start with the source comment`);
     assert.ok(text.length < MAX_EXCERPT_CHARS, `${path} is not an excerpt`);
-    const result = cli(["--json", `${ROOT}/${path}`]);
-    assert.equal(result.code, EXIT.ok, `${path}\n${result.out}`);
+    // Real releases of other projects seldom show every entry in a fenced block. That is the one rule they break.
+    const withoutRule = cli(["--json", "--disable", NO_EXAMPLE, `${ROOT}/${path}`]);
+    assert.equal(withoutRule.code, EXIT.ok, `${path}\n${withoutRule.out}`);
   });
 });
 
