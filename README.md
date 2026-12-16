@@ -63,18 +63,19 @@ Exit code 0: no hard failure. Exit code 1: a hard failure. Exit code 2: a usage 
 
 ## What the checker enforces
 
-Three hard checks fail the run on their own. A fourth runs only when the caller says whom the API named:
+Four hard checks fail the run on their own. A fifth runs only when the caller says whom the API named:
 
 - `breaking-no-preface`: a release that says it is breaking has no preface line.
 - `behavior-no-example`: an entry says "previously" or "now" and shows no old and new output.
+- `entry-no-example`: an entry has no fenced block. Show every change: a command with its output, a file before and after, or the chart that a tool draws. An entry that has nothing to show says "This change has no visible output." and must mean it.
 - `entry-no-link-or-credit`: an entry has no issue, pull request or advisory link and no credit by handle. A trace is `#12` in parentheses or brackets, a link to a pull request, an issue or a commit on GitHub, or a GHSA or CVE id. `F#3`, a color and "#1 priority" are not traces, and "Not fixed by @bob" is not a credit.
 - `credit-unverified` (only with `--handles a,b`): a credited `@handle` that is not in the list. The draft skill passes the authors and reporters that the API returned.
 
 `--repo owner/name` limits the trace to links on that repository: a link to another repository counts for nothing.
 
-A voice can change a severity. The `esbuild` voice makes `entry-no-link-or-credit` a warning, because 8 of the 30 calibration releases break it. `foghorn` and `neutral` keep it hard.
+A voice can change a severity. The `esbuild` voice makes `entry-no-link-or-credit` and `entry-no-example` warnings, because 8 of the 30 calibration releases break the first and 26 of 30 break the second (78 of their 138 entries). `foghorn` and `neutral` keep both hard.
 
-Nine checks warn: `unlabeled-code-block`, `marketing-word`, `entry-too-long` (prose and code together), `too-many-examples` (more than 4 code blocks in one entry), `wall-of-text` (a paragraph over 900 characters), `missing-version-or-date`, `affects-line-missing`, `padding`, `emoji`. The two limits come from 30 calibration releases: the most examples in one entry was 4, and the longest paragraph was 859 characters.
+Ten checks warn: `visual-not-shown` (an entry talks about a chart, a diagram or a screenshot and shows none: a `mermaid` fence or an image), `unlabeled-code-block`, `marketing-word`, `entry-too-long` (prose and code together, without the markup of a chart), `too-many-examples` (more than 4 code blocks in one entry), `wall-of-text` (a paragraph over 900 characters), `missing-version-or-date`, `affects-line-missing`, `padding`, `emoji`. The two limits come from 30 calibration releases: the most examples in one entry was 4, and the longest paragraph was 859 characters.
 
 A hedge such as "in theory" is content. The checker never flags one.
 
@@ -86,7 +87,7 @@ A hedge such as "in theory" is content. The checker never flags one.
 | `esbuild` | first | The preset calibrated on esbuild's own release notes. No `Affects:` line. Full releases still fail hard in places: see AGENTS.md. |
 | `neutral` | third | The same shape, with the project as the subject. Credits as "Reported by @x. Fixed by @y." |
 
-Under `esbuild`, 2 of the 30 calibration releases (v0.22.0 to v0.28.2) fail a hard check. Under `foghorn`, 8 of 30 do. The gap is `entry-no-link-or-credit`.
+Under `esbuild`, 2 of the 30 calibration releases (v0.22.0 to v0.28.2) fail a hard check. Under `foghorn`, 27 of 30 do. The gap is `entry-no-link-or-credit` (8 releases) and `entry-no-example` (26 releases). esbuild's own notes often describe a change in prose alone. foghorn asks for more: a reader should see the change, not read about it.
 
 A voice is a JSON file. See `foghorn.voice.example.json` and `schema/foghorn-voice.schema.json`. The ten patterns behind the calibration preset are in `skills/voice/references/patterns.md`, each with a short quote and its source.
 

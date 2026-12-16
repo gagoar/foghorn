@@ -63,6 +63,12 @@ const AFFECTS = /^\s*(?:\*\*)?Affects:/m;
 const RISK = /\b(?:breaking|backwards?[- ]incompatible|incompatible changes?|no longer|now requires?|raises the .{0,30}requirements?)\b/i;
 // A filler opener. Matches "We're excited to announce" and "Welcome to"; rejects "This release fixes".
 const PADDING = /\bwe(?:['’]re| are) (?:so |very )?(?:excited|thrilled|happy|pleased|delighted|proud)|\b(?:pleased|excited|thrilled|delighted) to (?:announce|share|introduce)|\bwelcome to\b|\bthis release brings\b|\bpacked with\b/gi;
+// A statement that a change shows nothing. Matches "This change has no visible output." and "No visible output"; rejects "visible output".
+const NO_VISIBLE_OUTPUT = /\bno visible output\b/i;
+// A word for something that is drawn. Matches "one chart", "a diagram" and "screenshots"; rejects "a chartered flight" and "charting".
+const VISUAL_WORD = /\b(?:chart|diagram|flowchart|graph|plot|screenshot|picture|drawing)s?\b/i;
+// A Markdown image. Matches "![chart](https://example.invalid/a.png)"; rejects the link "[chart](https://example.invalid/a.png)".
+const IMAGE = /!\[[^\]\n]*\]\([^)\s]+\)/;
 // A version. Matches "v0.27.0" and "1.2.3"; rejects "1.2".
 const VERSION = /\bv?\d+\.\d+\.\d+\b/;
 // A date. Matches "2025-11-09" and "2026.08.27"; rejects "2025-11".
@@ -120,6 +126,14 @@ function behaviorNoExample(notes: Notes): readonly Found[] {
   return notes.entries
     .filter((e) => BEHAVIOR.test(e.prose) && hasAnythingToShow(e) && !showsOldAndNew(e))
     .map((e) => entryLine(e, `${where(e)} describes a behavior change but shows no old or new output. Add a fenced block, or quote the old and the new behavior inline in the paragraph that says "previously" or "now".`));
+}
+
+// Show, do not tell: every entry carries a fenced block, such as a command with its output, a file before and after, or the
+// chart that a tool draws. An entry that says "This change has no visible output." is the one way out, and it must be true.
+function entryNoExample(notes: Notes): readonly Found[] {
+  return notes.entries
+    .filter((e) => e.blocks.length === NONE && !NO_VISIBLE_OUTPUT.test(e.prose))
+    .map((e) => entryLine(e, `${where(e)} has no fenced block. Show the change: a command with its output, a file before and after, or the chart the tool draws. Write "This change has no visible output." only when that is true.`));
 }
 
 const dropForeignLinks = (text: string, link: RegExp): string => text.replace(MARKDOWN_LINK, (found) => (link.test(found) ? found : ""));
@@ -186,13 +200,27 @@ function marketingWord(notes: Notes, voice: Voice): readonly Found[] {
   );
 }
 
-// The size of an entry: its prose plus its code blocks. A page of examples weighs as much as a page of text.
-const sizeOf = (entry: Entry): number => entry.prose.length + entry.blocks.reduce((sum, block) => sum + block.code.length, NONE);
+// The language of a chart that a tool draws. Its text is markup that the reader never sees, so it adds nothing to the size of an entry.
+const CHART_LANG = "mermaid";
+// The size of an entry: its prose plus its code blocks. A page of examples weighs as much as a page of text. A chart weighs nothing.
+const sizeOf = (entry: Entry): number =>
+  entry.prose.length + entry.blocks.filter((block) => block.lang !== CHART_LANG).reduce((sum, block) => sum + block.code.length, NONE);
 
 function entryTooLong(notes: Notes, voice: Voice): readonly Found[] {
   return notes.entries
     .filter((e) => sizeOf(e) > voice.maxEntryChars)
     .map((e) => entryLine(e, `${where(e)} has ${sizeOf(e)} characters of prose and code. The voice allows ${voice.maxEntryChars}. Split it, cut the background, or show fewer examples.`));
+}
+
+// The fence languages of a drawing that a reader sees once the host renders it.
+const DRAWN_LANGS: readonly string[] = [CHART_LANG, "svg"];
+
+// An entry that talks about a chart, a diagram or a screenshot shows it: a rendered fence, or an image. A command in the same
+// entry does not count. The check is a warning because a plain-text drawing in a `text` fence looks like any other block.
+function visualNotShown(notes: Notes): readonly Found[] {
+  return notes.entries
+    .filter((e) => VISUAL_WORD.test(e.prose.replace(CODE_SPANS, "")) && !e.blocks.some((b) => DRAWN_LANGS.includes(b.lang)) && !IMAGE.test(e.body))
+    .map((e) => entryLine(e, `${where(e)} talks about a chart, a diagram or a screenshot but shows none. Draw the real one with the tool and put it in a \`mermaid\` fence, or add an image.`));
 }
 
 function tooManyExamples(notes: Notes): readonly Found[] {
@@ -239,6 +267,7 @@ function emoji(notes: Notes): readonly Found[] {
 export const CHECKS: readonly Check[] = [
   { id: "breaking-no-preface", severity: Severity.Hard, run: breakingNoPreface },
   { id: "behavior-no-example", severity: Severity.Hard, run: behaviorNoExample },
+  { id: "entry-no-example", severity: Severity.Hard, run: entryNoExample },
   { id: "entry-no-link-or-credit", severity: Severity.Hard, run: entryNoLinkOrCredit },
   { id: CREDIT_CHECK, severity: Severity.Hard, run: creditUnverified },
   { id: "unlabeled-code-block", severity: Severity.Warn, run: unlabeledCodeBlock },
@@ -250,6 +279,7 @@ export const CHECKS: readonly Check[] = [
   { id: "affects-line-missing", severity: Severity.Warn, run: affectsLineMissing },
   { id: "padding", severity: Severity.Warn, run: padding },
   { id: "emoji", severity: Severity.Warn, run: emoji },
+  { id: "visual-not-shown", severity: Severity.Warn, run: visualNotShown },
 ];
 
 export const CHECK_IDS: readonly string[] = CHECKS.map((c) => c.id);

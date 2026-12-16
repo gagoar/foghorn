@@ -47,6 +47,9 @@ A test checks that each regex has a row here. The text in each link is the first
 | `scripts/notes-checks.ts` | `COMMENT_LABEL` | [open](https://regexr.com/?expression=%2F%5E%28%3F%3A%5C%2F%5C%2F%7C%23%7C%5C%2F%5C%2A%7C--%29%5Cs%2A%5CS%2F&text=%2F%2F%20Original%20code) |
 | `scripts/notes-checks.ts` | `REPO_NAME` | [open](https://regexr.com/?expression=%2F%5E%5B%5Cw.-%5D%2B%5C%2F%5B%5Cw.-%5D%2B%24%2F&text=evanw%2Fesbuild) |
 | `scripts/notes-checks.ts` | `AT_SIGN` | [open](https://regexr.com/?expression=%2F%5E%40%2F&text=%40alice) |
+| `scripts/notes-checks.ts` | `NO_VISIBLE_OUTPUT` | [open](https://regexr.com/?expression=%2F%5Cbno%20visible%20output%5Cb%2Fi&text=This%20change%20has%20no%20visible%20output.) |
+| `scripts/notes-checks.ts` | `VISUAL_WORD` | [open](https://regexr.com/?expression=%2F%5Cb%28%3F%3Achart%7Cdiagram%7Cflowchart%7Cgraph%7Cplot%7Cscreenshot%7Cpicture%7Cdrawing%29s%3F%5Cb%2Fi&text=one%20chart) |
+| `scripts/notes-checks.ts` | `IMAGE` | [open](https://regexr.com/?expression=%2F%21%5C%5B%5B%5E%5C%5D%5Cn%5D%2A%5C%5D%5C%28%5B%5E%29%5Cs%5D%2B%5C%29%2F&text=%21%5Bchart%5D%28https%3A%2F%2Fexample.invalid%2Fa.png%29) |
 | `scripts/notes-cli.ts` | `HANDLE_NAME` | [open](https://regexr.com/?expression=%2F%5E%5B%5Cw-%5D%2B%24%2F&text=alice) |
 | `scripts/notes-cli.ts` | `FLAG` | [open](https://regexr.com/?expression=%2F%5E-%2F&text=--json) |
 | `scripts/notes-parse.ts` | `HTML_COMMENT` | [open](https://regexr.com/?expression=%2F%3C%21--%5B%5Cs%5CS%5D%2A%3F--%3E%2Fg&text=%3C%21--%20source%20--%3E) |

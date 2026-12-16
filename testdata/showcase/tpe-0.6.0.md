@@ -74,3 +74,5 @@
     The `check` skill and the `review` agent gain the rules that the audit found. No mechanical check covers them. They are: hand-written library shapes, illegal states, fail-open defaults, cast laundering, repeated literals, string boundaries and small items. The review agent has new checklist items 18 to 24.
 
     Each finding now carries the label `correctness` or `style`. A change is done when no `correctness` finding remains. The skill's review checklist now asks you to print each item marked `checked` or `n/a`. It also covers files written through a shell.
+
+    This change has no visible output.

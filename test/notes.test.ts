@@ -11,6 +11,7 @@ import { cli, read, ROOT } from "./helpers.ts";
 const FIXTURE_SUFFIX = /\.(?:pass|fail)\.md$/;
 const BREAKING = "breaking-no-preface";
 const BEHAVIOR = "behavior-no-example";
+const NO_EXAMPLE = "entry-no-example";
 const TRACE = "entry-no-link-or-credit";
 const DEFAULT_VOICE = "foghorn";
 const CREDIT = "credit-unverified";
@@ -50,9 +51,9 @@ test("a pass fixture has no finding for its check, and a fail fixture has at lea
   });
 });
 
-test("the hard checks are the hard ones: three always, and one that needs --handles", () => {
+test("the hard checks are the hard ones: four always, and one that needs --handles", () => {
   const hard = CHECKS.filter((c) => c.severity === Severity.Hard).map((c) => c.id);
-  assert.deepEqual(hard, [BREAKING, BEHAVIOR, TRACE, CREDIT]);
+  assert.deepEqual(hard, [BREAKING, BEHAVIOR, NO_EXAMPLE, TRACE, CREDIT]);
 });
 
 test("the esbuild fixtures are short quotes with a source, and the esbuild preset has no hard failure on them", () => {
@@ -89,7 +90,7 @@ test("the bad drafts fail the right hard check", () => {
 
 test("the CLI reads stdin, honors --disable and reports exit codes", () => {
   assert.equal(cli([], BUG).code, EXIT.failed);
-  assert.equal(cli(["--disable", TRACE], BUG).code, EXIT.ok);
+  assert.equal(cli(["--disable", `${TRACE},${NO_EXAMPLE}`], BUG).code, EXIT.ok);
   assert.equal(cli(["--bogus"]).code, EXIT.usage);
   assert.equal(cli(["--disable", "nope"]).code, EXIT.usage);
   assert.equal(cli(["--voice"]).code, EXIT.usage);
@@ -102,7 +103,7 @@ test("--json has the documented shape", () => {
   const report: { voice: string; hard: number; warn: number; files: { file: string; findings: Record<string, unknown>[] }[] } = JSON.parse(result.out);
   assert.equal(report.voice, "neutral");
   assert.equal(report.files[0]?.file, "<stdin>");
-  assert.equal(report.hard, 1);
+  assert.equal(report.hard, 2);
   assert.deepEqual(Object.keys(report.files[0]?.findings[0] ?? {}).sort(), ["check", "line", "message", "severity"]);
 });
 
@@ -143,6 +144,31 @@ test("a voice can soften a check, and the esbuild preset softens the one that es
   assert.equal(levelUnder("esbuild"), Severity.Warn);
   assert.equal(levelUnder(DEFAULT_VOICE), Severity.Hard);
   assert.equal(levelUnder("neutral"), Severity.Hard);
+});
+
+test("entry-no-example: a fenced block or an honest no-output line passes, and prose alone fails", () => {
+  const head = "## v1.0.0 (2025-01-01)\n\n";
+  const link = "([#1](https://github.com/a/b/issues/1))";
+  const hardOf = (text: string): readonly string[] => {
+    const report: { files: { findings: { check: string; severity: string }[] }[] } = JSON.parse(cli(["--json"], text).out);
+    return (report.files[0]?.findings ?? []).filter((f) => f.severity === Severity.Hard).map((f) => f.check);
+  };
+  assert.ok(hardOf(`${head}* Add a mode ${link}\n\n    The tool has a new mode.\n`).includes(NO_EXAMPLE));
+  assert.ok(!hardOf(`${head}* Add a mode ${link}\n\n    The tool has a new mode:\n\n    \`\`\`\n    $ tool --mode\n    ok\n    \`\`\`\n`).includes(NO_EXAMPLE));
+  assert.ok(!hardOf(`${head}* Rename a helper ${link}\n\n    This change has no visible output.\n`).includes(NO_EXAMPLE));
+  assert.ok(hardOf(`${head}* Add a mode ${link}\n\n    The tool has a new mode. See the output of the helper.\n`).includes(NO_EXAMPLE));
+});
+
+test("a mermaid chart is an example, and its markup does not count toward the size of an entry", () => {
+  const link = "([#1](https://github.com/a/b/issues/1))";
+  const chart = `\n    \`\`\`mermaid\n${"    A --> B\n".repeat(400)}    \`\`\`\n`;
+  const tooLong = (text: string): boolean => {
+    const report: { files: { findings: { check: string }[] }[] } = JSON.parse(cli(["--json"], text).out);
+    return (report.files[0]?.findings ?? []).some((f) => f.check === "entry-too-long");
+  };
+  const code = chart.replace("mermaid", "text");
+  assert.equal(tooLong(`## v1.0.0 (2025-01-01)\n\n* Draw a chart ${link}\n\n    New output:\n${chart}`), false);
+  assert.equal(tooLong(`## v1.0.0 (2025-01-01)\n\n* Draw a chart ${link}\n\n    New output:\n${code}`), true);
 });
 
 test("the validator rejects a bad severity map and a bad creditOwner", () => {
